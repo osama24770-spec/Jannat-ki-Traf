@@ -24,40 +24,32 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Accept Android SDK licenses and install SDK 36.1
+      - name: Install Android SDK packages
         run: |
-          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
-          mkdir -p "$SDK_ROOT/licenses"
-          yes | sdkmanager --licenses > /dev/null 2>&1 || true
-          sdkmanager "platform-tools" "platforms;android-36" "platforms;android-36.1" "build-tools;36.0.0"
+          yes | sdkmanager --licenses || true
+          sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+
+      - name: Verify Android project
+        run: |
+          echo "Checking project files..."
+          ls -la
+          test -d app || (echo "ERROR: app folder missing" && exit 1)
+          test -f app/build.gradle.kts -o -f app/build.gradle || (echo "ERROR: app Gradle file missing" && exit 1)
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: "9.3.1"
-
-      - name: Prepare debug keystore
-        run: |
-          if [ ! -f debug.keystore ]; then
-            if [ -f debug.keystore.base64 ]; then
-              base64 -d debug.keystore.base64 > debug.keystore
-            else
-              keytool -genkeypair -v -keystore debug.keystore \
-                -storepass android -alias androiddebugkey -keypass android \
-                -keyalg RSA -keysize 2048 -validity 10000 \
-                -dname "CN=Android Debug,O=Android,C=US"
-            fi
-          fi
-          chmod +x gradlew || true
 
       - name: Build Debug APK
         run: |
-          if [ -f gradle/wrapper/gradle-wrapper.jar ]; then
-            ./gradlew :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
-          else
-            gradle :app:assembleDebug --no-daemon -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
-          fi
-          cp app/build/outputs/apk/debug/app-debug.apk Jannat-Ki-Taraf.apk
+          chmod +x gradlew
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Verify and rename APK
+        run: |
+          APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
+          test -f "$APK_PATH" || (echo "APK file not generated" && exit 1)
+          cp "$APK_PATH" Jannat-Ki-Taraf.apk
+          ls -lh Jannat-Ki-Taraf.apk
 
       - name: Upload APK Artifact
         uses: actions/upload-artifact@v4
@@ -65,13 +57,15 @@ jobs:
           name: Jannat-Ki-Taraf-APK
           path: Jannat-Ki-Taraf.apk
           if-no-files-found: error
+          retention-days: 30
 
-      - name: Publish Direct Download Release
+      - name: Publish GitHub Release
+        if: github.ref == 'refs/heads/main'
         uses: softprops/action-gh-release@v2
         continue-on-error: true
         with:
           tag_name: latest-apk
           name: Jannat Ki Taraf - Latest APK
-          body: "Direct installable Android APK for Jannat Ki Taraf. Download Jannat-Ki-Taraf.apk below to install on Android or share via WhatsApp."
+          body: "Installable Android debug APK."
           files: Jannat-Ki-Taraf.apk
           make_latest: true
