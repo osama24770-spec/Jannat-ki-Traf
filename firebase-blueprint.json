@@ -1,0 +1,136 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "User Profile",
+      "description": "User spiritual journey configuration, streak counters, theme, language, and tour status",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "name": { "type": "string", "description": "Display name" },
+        "email": { "type": "string", "description": "Connected Google email" },
+        "dateOfBirth": { "type": "string", "description": "YYYY-MM-DD birth date" },
+        "birthYear": { "type": "integer", "description": "Fallback birth year" },
+        "expectedLife": { "type": "integer", "description": "Estimated lifespan in years" },
+        "religion": { "type": "string", "description": "Spiritual faith label" },
+        "challengeStart": { "type": "string", "description": "YYYY-MM-DD challenge start date" },
+        "lastRelapse": { "type": "string", "description": "Optional YYYY-MM-DD last relapse date" },
+        "relapseCount": { "type": "integer", "description": "Total relapse counter" },
+        "bestStreakDays": { "type": "integer", "description": "Best relapse-free days achieved" },
+        "attemptCount": { "type": "integer", "description": "Current attempt count" },
+        "streakStartMillis": { "type": "integer", "description": "Epoch millis of active streak start" },
+        "sleepTime": { "type": "string", "description": "HH:mm bedtime reminder time" },
+        "remindersEnabled": { "type": "boolean", "description": "Whether reminders are active" },
+        "setupComplete": { "type": "boolean", "description": "Whether onboarding completed" },
+        "hasSeenTour": { "type": "boolean", "description": "Whether interactive app walkthrough was seen" },
+        "language": { "type": "string", "description": "Active app language code (roman, en, ur, ar, es, hi)" },
+        "themeMode": { "type": "string", "enum": ["dark", "bright"], "description": "Theme selection" },
+        "selectedQari": { "type": "string", "description": "Selected Qari audio edition" },
+        "azkar": { "type": "array", "description": "Custom azkar tags" },
+        "motivations": { "type": "array", "description": "Custom motivation statements" },
+        "customTriggers": { "type": "array", "description": "Custom trigger tags" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "name", "email", "dateOfBirth", "birthYear", "expectedLife",
+        "religion", "challengeStart", "relapseCount", "bestStreakDays", "attemptCount",
+        "streakStartMillis", "sleepTime", "remindersEnabled", "setupComplete",
+        "hasSeenTour", "language", "themeMode", "selectedQari",
+        "azkar", "motivations", "customTriggers", "createdAt", "updatedAt"
+      ]
+    },
+    "DailyEntryRecord": {
+      "title": "Daily Entry Record",
+      "description": "Daily check-ins, tasbih count, intentions, night tilawat, and progress score",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "date": { "type": "string", "description": "YYYY-MM-DD entry date" },
+        "challengeDay": { "type": "integer", "description": "Day number within challenge" },
+        "goodDeed": { "type": "string", "description": "Recorded good deed" },
+        "jannatWish": { "type": "integer", "description": "Jannat intention score 0..100" },
+        "avoidDozakh": { "type": "integer", "description": "Avoidance resolve score 0..100" },
+        "dozakh": { "type": "string", "description": "Answer to accountability question" },
+        "satisfied": { "type": "string", "description": "Daily self satisfaction" },
+        "rememberedAllah": { "type": "string", "description": "Remembrance reflection" },
+        "rememberAllahOption": { "type": "string", "description": "Selected remembrance key" },
+        "trigger": { "type": "string", "description": "Reported trigger" },
+        "motivation": { "type": "string", "description": "Personal motivation note" },
+        "selectedZikr": { "type": "string", "description": "Active zikr" },
+        "tasbihTarget": { "type": "integer", "description": "Target count for tasbih" },
+        "completedAzkar": { "type": "array", "description": "Completed azkar items" },
+        "tasbihCount": { "type": "integer", "description": "Completed tasbih beads" },
+        "astagfirullahCount": { "type": "integer", "description": "Astagfirullah tap count" },
+        "checkInSlots": { "type": "array", "description": "Completed check-in periods" },
+        "challengeCompleted": { "type": "boolean", "description": "Whether day goal completed" },
+        "nightDone": { "type": "string", "description": "Optional yes or no bedtime status" },
+        "listeningSeconds": { "type": "integer", "description": "Night tilawat listening duration" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "date", "challengeDay", "goodDeed", "jannatWish", "avoidDozakh",
+        "dozakh", "satisfied", "rememberedAllah", "rememberAllahOption", "trigger",
+        "motivation", "selectedZikr", "tasbihTarget", "completedAzkar", "tasbihCount",
+        "astagfirullahCount", "checkInSlots", "challengeCompleted", "listeningSeconds",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SavedVerseBookmark": {
+      "title": "Saved Verse Bookmark",
+      "description": "Bookmarked Quran verse or situation guidance saved by the user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "ayahRef": { "type": "string", "description": "Surah:Ayah reference key" },
+        "reference": { "type": "string", "description": "Human readable Surah & verse label" },
+        "arabic": { "type": "string", "description": "Verified Arabic verse text" },
+        "translation": { "type": "string", "description": "Saved translation note" },
+        "situationId": { "type": "string", "description": "Optional linked situation ID" },
+        "bookmarked": { "type": "boolean", "description": "Active bookmark flag" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "ayahRef", "reference", "arabic", "translation",
+        "bookmarked", "createdAt", "updatedAt"
+      ]
+    },
+    "ExploredSituationRecord": {
+      "title": "Explored Situation Record",
+      "description": "History of life/spiritual situations explored in Quran for Every Situation",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID" },
+        "situationKey": { "type": "string", "description": "Verified situation key" },
+        "categoryGroup": { "type": "string", "description": "Category group identifier" },
+        "exploreCount": { "type": "integer", "description": "Visit count" },
+        "emergencyUsed": { "type": "boolean", "description": "Whether emergency help mode was opened" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on create" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on update" }
+      },
+      "required": [
+        "userId", "situationKey", "categoryGroup", "exploreCount",
+        "emergencyUsed", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/profile/{docId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User-scoped profile document for cross-device sync"
+    },
+    "/users/{userId}/entries/{entryDate}": {
+      "schema": { "$ref": "#/entities/DailyEntryRecord" },
+      "description": "User-scoped daily challenge and spiritual check-in records"
+    },
+    "/users/{userId}/saved_verses/{verseId}": {
+      "schema": { "$ref": "#/entities/SavedVerseBookmark" },
+      "description": "User-scoped favorite Quranic verses and bookmarked guidance"
+    },
+    "/users/{userId}/explored_situations/{situationId}": {
+      "schema": { "$ref": "#/entities/ExploredSituationRecord" },
+      "description": "User-scoped previously explored guidance situations"
+    }
+  }
+}

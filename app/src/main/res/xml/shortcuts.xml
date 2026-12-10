@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:enabled="true"
+        android:icon="@mipmap/ic_launcher"
+        android:shortcutId="panic_shield_shortcut"
+        android:shortcutLongLabel="@string/panic_shortcut_long"
+        android:shortcutShortLabel="@string/panic_shortcut_short">
+        <intent
+            android:action="com.aistudio.jannatkitaraf.qmpzrx.OPEN_PANIC"
+            android:targetClass="com.example.MainActivity"
+            android:targetPackage="com.aistudio.jannatkitaraf.qmpzrx" />
+    </shortcut>
+</shortcuts>

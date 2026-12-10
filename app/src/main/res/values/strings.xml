@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Jannat Ki Taraf</string>
+    <string name="app_subtitle">Apna rozana safar</string>
+    <string name="footer_prayer">Remember me in your prayer</string>
+    <string name="footer_author">Muhammad Osama Ali</string>
+    <string name="footer_email">osamaali270@gmail.com</string>
+    <string name="notification_channel_name">Raat Ki Yaad-Dihani</string>
+    <string name="notification_channel_desc">Sone ke waqt raat ki akhiri neki aur tilawat ki yaad-dihani</string>
+    <string name="panic_widget_title">PANIC SHIELD</string>
+    <string name="panic_widget_subtitle">Allah Ki Panah · 3 Duas Shuru Karein</string>
+    <string name="panic_widget_desc">Mobile Home Screen par hamesha mojood Panic Button — dabate hi 3 Masnoon Duas shuru hongi.</string>
+    <string name="panic_shortcut_short">Panic Dua</string>
+    <string name="panic_shortcut_long">Panic Shield — 3 Duas Shuru Karein</string>
+    <string name="panic_widget_btn_dua">DUA</string>
+</resources>

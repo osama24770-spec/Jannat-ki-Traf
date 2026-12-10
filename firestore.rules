@@ -1,0 +1,239 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net: deny everything not explicitly matched below
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedStringList(lst, maxLen) {
+      return lst is list && lst.size() <= maxLen && (lst.size() == 0 || lst[0] is string);
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.userId == userId &&
+        data.name is string && data.name.size() <= 80 &&
+        data.email is string && data.email.size() <= 160 &&
+        data.dateOfBirth is string && data.dateOfBirth.size() <= 20 &&
+        data.birthYear is int && data.birthYear >= 1900 && data.birthYear <= 2100 &&
+        data.expectedLife is int && data.expectedLife >= 1 && data.expectedLife <= 150 &&
+        data.religion is string && data.religion.size() <= 40 &&
+        data.challengeStart is string && data.challengeStart.size() <= 20 &&
+        (!('lastRelapse' in data) || (data.lastRelapse is string && data.lastRelapse.size() <= 20)) &&
+        data.relapseCount is int && data.relapseCount >= 0 && data.relapseCount <= 100000 &&
+        data.bestStreakDays is int && data.bestStreakDays >= 0 && data.bestStreakDays <= 100000 &&
+        data.attemptCount is int && data.attemptCount >= 1 && data.attemptCount <= 100000 &&
+        data.streakStartMillis is int && data.streakStartMillis >= 0 &&
+        data.sleepTime is string && data.sleepTime.size() <= 16 &&
+        data.remindersEnabled is bool &&
+        data.setupComplete is bool &&
+        data.hasSeenTour is bool &&
+        data.language is string && data.language in ['roman', 'en', 'ur', 'ar', 'es', 'hi'] &&
+        data.themeMode is string && data.themeMode in ['dark', 'bright'] &&
+        data.selectedQari is string && data.selectedQari.size() >= 1 && data.selectedQari.size() <= 64 &&
+        isBoundedStringList(data.azkar, 50) &&
+        isBoundedStringList(data.motivations, 50) &&
+        isBoundedStringList(data.customTriggers, 50) &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidDailyEntry(data, userId) {
+      return data.userId == userId &&
+        data.date is string && data.date.size() >= 4 && data.date.size() <= 20 &&
+        data.challengeDay is int && data.challengeDay >= 1 && data.challengeDay <= 100000 &&
+        data.goodDeed is string && data.goodDeed.size() <= 500 &&
+        data.jannatWish is int && data.jannatWish >= 0 && data.jannatWish <= 100 &&
+        data.avoidDozakh is int && data.avoidDozakh >= 0 && data.avoidDozakh <= 100 &&
+        data.dozakh is string && data.dozakh.size() <= 60 &&
+        data.satisfied is string && data.satisfied.size() <= 300 &&
+        data.rememberedAllah is string && data.rememberedAllah.size() <= 300 &&
+        data.rememberAllahOption is string && data.rememberAllahOption.size() <= 40 &&
+        data.trigger is string && data.trigger.size() <= 300 &&
+        data.motivation is string && data.motivation.size() <= 500 &&
+        data.selectedZikr is string && data.selectedZikr.size() <= 80 &&
+        data.tasbihTarget is int && data.tasbihTarget >= 1 && data.tasbihTarget <= 100000 &&
+        isBoundedStringList(data.completedAzkar, 50) &&
+        data.tasbihCount is int && data.tasbihCount >= 0 && data.tasbihCount <= 1000000 &&
+        data.astagfirullahCount is int && data.astagfirullahCount >= 0 && data.astagfirullahCount <= 1000000 &&
+        isBoundedStringList(data.checkInSlots, 16) &&
+        data.challengeCompleted is bool &&
+        (!('nightDone' in data) || (data.nightDone is string && data.nightDone in ['yes', 'no'])) &&
+        data.listeningSeconds is int && data.listeningSeconds >= 0 && data.listeningSeconds <= 1000000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSavedVerse(data, userId) {
+      return data.userId == userId &&
+        data.ayahRef is string && data.ayahRef.size() >= 1 && data.ayahRef.size() <= 32 &&
+        data.reference is string && data.reference.size() >= 1 && data.reference.size() <= 120 &&
+        data.arabic is string && data.arabic.size() >= 1 && data.arabic.size() <= 4000 &&
+        data.translation is string && data.translation.size() <= 4000 &&
+        (!('situationId' in data) || (data.situationId is string && data.situationId.size() <= 100)) &&
+        data.bookmarked is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidExploredSituation(data, userId) {
+      return data.userId == userId &&
+        data.situationKey is string && data.situationKey.size() >= 1 && data.situationKey.size() <= 100 &&
+        data.categoryGroup is string && data.categoryGroup.size() >= 1 && data.categoryGroup.size() <= 64 &&
+        data.exploreCount is int && data.exploreCount >= 1 && data.exploreCount <= 100000 &&
+        data.emergencyUsed is bool &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/profile/{docId} {
+      allow get: if isOwner(userId) && isValidId(docId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(docId) &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'email', 'dateOfBirth', 'birthYear', 'expectedLife',
+          'religion', 'challengeStart', 'relapseCount', 'bestStreakDays', 'attemptCount',
+          'streakStartMillis', 'sleepTime', 'remindersEnabled', 'setupComplete',
+          'hasSeenTour', 'language', 'themeMode', 'selectedQari',
+          'azkar', 'motivations', 'customTriggers', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'email', 'dateOfBirth', 'birthYear', 'expectedLife',
+          'religion', 'challengeStart', 'lastRelapse', 'relapseCount', 'bestStreakDays',
+          'attemptCount', 'streakStartMillis', 'sleepTime', 'remindersEnabled', 'setupComplete',
+          'hasSeenTour', 'language', 'themeMode', 'selectedQari',
+          'azkar', 'motivations', 'customTriggers', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidUserProfile(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(docId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidUserProfile(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'name', 'email', 'dateOfBirth', 'birthYear', 'expectedLife',
+          'religion', 'challengeStart', 'lastRelapse', 'relapseCount', 'bestStreakDays',
+          'attemptCount', 'streakStartMillis', 'sleepTime', 'remindersEnabled', 'setupComplete',
+          'hasSeenTour', 'language', 'themeMode', 'selectedQari',
+          'azkar', 'motivations', 'customTriggers', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(docId);
+    }
+
+    match /users/{userId}/entries/{entryDate} {
+      allow get: if isOwner(userId) && isValidId(entryDate);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(entryDate) &&
+        incoming().keys().hasAll([
+          'userId', 'date', 'challengeDay', 'goodDeed', 'jannatWish', 'avoidDozakh',
+          'dozakh', 'satisfied', 'rememberedAllah', 'rememberAllahOption', 'trigger',
+          'motivation', 'selectedZikr', 'tasbihTarget', 'completedAzkar', 'tasbihCount',
+          'astagfirullahCount', 'checkInSlots', 'challengeCompleted', 'listeningSeconds',
+          'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'date', 'challengeDay', 'goodDeed', 'jannatWish', 'avoidDozakh',
+          'dozakh', 'satisfied', 'rememberedAllah', 'rememberAllahOption', 'trigger',
+          'motivation', 'selectedZikr', 'tasbihTarget', 'completedAzkar', 'tasbihCount',
+          'astagfirullahCount', 'checkInSlots', 'challengeCompleted', 'nightDone',
+          'listeningSeconds', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidDailyEntry(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(entryDate) &&
+        incoming().userId == existing().userId &&
+        incoming().date == existing().date &&
+        incoming().createdAt == existing().createdAt &&
+        isValidDailyEntry(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'challengeDay', 'goodDeed', 'jannatWish', 'avoidDozakh',
+          'dozakh', 'satisfied', 'rememberedAllah', 'rememberAllahOption', 'trigger',
+          'motivation', 'selectedZikr', 'tasbihTarget', 'completedAzkar', 'tasbihCount',
+          'astagfirullahCount', 'checkInSlots', 'challengeCompleted', 'nightDone',
+          'listeningSeconds', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(entryDate);
+    }
+
+    match /users/{userId}/saved_verses/{verseId} {
+      allow get: if isOwner(userId) && isValidId(verseId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(verseId) &&
+        incoming().keys().hasAll([
+          'userId', 'ayahRef', 'reference', 'arabic', 'translation',
+          'bookmarked', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'ayahRef', 'reference', 'arabic', 'translation',
+          'situationId', 'bookmarked', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidSavedVerse(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(verseId) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        isValidSavedVerse(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'ayahRef', 'reference', 'arabic', 'translation', 'situationId', 'bookmarked', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(verseId);
+    }
+
+    match /users/{userId}/explored_situations/{situationId} {
+      allow get: if isOwner(userId) && isValidId(situationId);
+      allow list: if isOwner(userId);
+      allow create: if isOwner(userId) &&
+        isValidId(situationId) &&
+        incoming().keys().hasAll([
+          'userId', 'situationKey', 'categoryGroup', 'exploreCount',
+          'emergencyUsed', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'situationKey', 'categoryGroup', 'exploreCount',
+          'emergencyUsed', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidExploredSituation(incoming(), userId);
+
+      allow update: if isOwner(userId) &&
+        isValidId(situationId) &&
+        incoming().userId == existing().userId &&
+        incoming().situationKey == existing().situationKey &&
+        incoming().createdAt == existing().createdAt &&
+        isValidExploredSituation(incoming(), userId) &&
+        incoming().diff(existing()).affectedKeys().hasOnly([
+          'categoryGroup', 'exploreCount', 'emergencyUsed', 'updatedAt'
+        ]);
+
+      allow delete: if isOwner(userId) && isValidId(situationId);
+    }
+  }
+}

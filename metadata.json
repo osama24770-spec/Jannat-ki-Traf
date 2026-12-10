@@ -1,0 +1,6 @@
+{
+  "name": "Jannat Ki Taraf",
+  "description": "Apna rozana safar — daily Islamic spiritual challenge, azkaar, raat ki tilawat with Urdu tarjuma, and progress tracking.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
