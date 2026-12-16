@@ -24,30 +24,53 @@ jobs:
       - name: Set up Android SDK
         uses: android-actions/setup-android@v4
 
-      - name: Install Android SDK packages
+      - name: Accept SDK licenses and install Android 36.1
         run: |
-          yes | sdkmanager --licenses || true
+          SDK_ROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          mkdir -p "$SDK_ROOT/licenses"
+          grep -qxF "24333f8a63b6825ea9c5514f83c2829b004d1fee" "$SDK_ROOT/licenses/android-sdk-license" 2>/dev/null || \
+            printf "\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" >> "$SDK_ROOT/licenses/android-sdk-license"
+          (yes || true) | sdkmanager --licenses > /dev/null 2>&1 || true
           sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0"
+          sdkmanager "platforms;android-36.1" || true
 
       - name: Verify Android project
         run: |
-          echo "Checking project files..."
-          ls -la
           test -d app || (echo "ERROR: app folder missing" && exit 1)
-          test -f app/build.gradle.kts -o -f app/build.gradle || (echo "ERROR: app Gradle file missing" && exit 1)
+          test -f app/build.gradle.kts || (echo "ERROR: app/build.gradle.kts missing" && exit 1)
+
+      - name: Prepare debug keystore
+        run: |
+          if [ ! -f debug.keystore ]; then
+            if [ -f debug.keystore.base64 ]; then
+              base64 -d debug.keystore.base64 > debug.keystore
+            else
+              keytool -genkeypair -v -keystore debug.keystore \
+                -storepass android -alias androiddebugkey -keypass android \
+                -keyalg RSA -keysize 2048 -validity 10000 \
+                -dname "CN=Android Debug,O=Android,C=US"
+            fi
+          fi
+          ls -lh debug.keystore
 
       - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.3.1"
 
       - name: Build Debug APK
         run: |
-          chmod +x gradlew
-          ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          if [ -f gradlew ] && [ -f gradle/wrapper/gradle-wrapper.jar ]; then
+            chmod +x gradlew
+            ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          else
+            gradle :app:assembleDebug --no-daemon --no-configuration-cache --stacktrace -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8"
+          fi
 
-      - name: Verify and rename APK
+      - name: Verify and prepare APK
         run: |
           APK_PATH="app/build/outputs/apk/debug/app-debug.apk"
-          test -f "$APK_PATH" || (echo "APK file not generated" && exit 1)
+          test -f "$APK_PATH" || (echo "ERROR: APK file not generated" && exit 1)
           cp "$APK_PATH" Jannat-Ki-Taraf.apk
           ls -lh Jannat-Ki-Taraf.apk
 
@@ -59,13 +82,13 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - name: Publish GitHub Release
-        if: github.ref == 'refs/heads/main'
+      - name: Publish Direct Download Release
+        if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/master'
         uses: softprops/action-gh-release@v2
         continue-on-error: true
         with:
           tag_name: latest-apk
           name: Jannat Ki Taraf - Latest APK
-          body: "Installable Android debug APK."
+          body: "Installable Android APK for Jannat Ki Taraf. Download Jannat-Ki-Taraf.apk below."
           files: Jannat-Ki-Taraf.apk
           make_latest: true
